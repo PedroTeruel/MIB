@@ -31,7 +31,7 @@ struct ImportarFaturaView: View {
 
                     VStack(alignment: .leading, spacing: 0) {
 
-                        BotaoFechar()
+                        BotaoVoltar()
                             .padding(.top, 10)
                             .padding(.bottom, 12)
 
