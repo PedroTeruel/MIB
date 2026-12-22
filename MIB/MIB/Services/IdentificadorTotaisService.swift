@@ -136,6 +136,66 @@ enum IdentificadorTotais {
             ) else {
             return nil
         }
+        
+        // Que negocio dificil mano
+        // esse bloco indica o total da fatura apresentado na linha de baixo
+        // alguns bancos tipo o itau mostram a informação assim e o app atual nao conseguia ler, mas acho que agora vai dar certo
+        // ALTERAÇÃO DA EQUIPE CO-OP ;)
+        let padraoCabecalhoItau =
+            #"^O\s+TOTAL\s+DA\s+SUA\s+FATURA\s+E\s*:"#
+
+        let padraoValorItau =
+            #"^R\$\s*((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2})(?=\s|$)"#
+
+        if let regexCabecalho = try? NSRegularExpression(
+            pattern: padraoCabecalhoItau
+        ),
+        let regexValor = try? NSRegularExpression(
+            pattern: padraoValorItau
+        ) {
+            for indice in linhas.indices {
+                guard indice + 1 < linhas.count else {
+                    continue
+                }
+                let titulo = linhas[indice].texto.normalizado
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                let intervaloTitulo = NSRange(
+                    titulo.startIndex..<titulo.endIndex,
+                    in: titulo
+                )
+                guard regexCabecalho.firstMatch(
+                    in: titulo,
+                    range: intervaloTitulo
+                ) != nil else {
+                    continue
+                }
+                let linhaValor = linhas[indice + 1]
+
+                guard linhaValor.pagina == linhas[indice].pagina else {
+                    continue
+                }
+                let textoValor = linhaValor.texto
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                let intervaloValor = NSRange(
+                    textoValor.startIndex..<textoValor.endIndex,
+                    in: textoValor
+                )
+                guard let resultado = regexValor.firstMatch(
+                    in: textoValor,
+                    range: intervaloValor
+                ),
+                let valorTexto = UtilitarioValoresPDF.capturar(
+                    1,
+                    de: resultado,
+                    no: textoValor
+                ),
+                let valor = UtilitarioValoresPDF.converterValor(valorTexto) else {
+                    continue
+                }
+
+                return valor
+            }
+        }
 
         var totalAlternativo: Decimal?
         var totalGenerico: Decimal?

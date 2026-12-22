@@ -232,19 +232,70 @@ enum ReconstrutorLinhas {
             }
         }
 
-        return grupos.map { grupo in
+//        return grupos.map { grupo in
+//
+//            let texto = grupo
+//                .sorted {
+//                    $0.caixa.minX < $1.caixa.minX
+//                }
+//                .map(\.texto)
+//                .joined(separator: " ")
+//
+//            return LinhaPagina(
+//                pagina: pagina,
+//                texto: texto
+//            )
+//        }
+        
+        //reconhecer movimentaçõ completa
+        let padraoMovimentacaoCompleta =
+            #"^\d{2}/\d{2}(?:/\d{4})?\s+.+?\s+(?:R\$\s*)?[−-]?(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2}\s*$"#
 
-            let texto = grupo
-                .sorted {
-                    $0.caixa.minX < $1.caixa.minX
+        return grupos.flatMap{ grupo -> [LinhaPagina] in
+            let ordenadosHorizontalmente = grupo.sorted{
+                $0.caixa.minX < $1.caixa.minX
+            }
+
+            var resultado: [LinhaPagina] = []
+            var textosPendentes: [String] = []
+
+            func adicionarPendentes(){
+                guard !textosPendentes.isEmpty else{
+                    return
                 }
-                .map(\.texto)
-                .joined(separator: " ")
+                resultado.append(
+                    LinhaPagina(
+                        pagina: pagina,
+                        texto: textosPendentes.joined(separator: " ")
+                    )
+                )
+                textosPendentes.removeAll()
+            }
 
-            return LinhaPagina(
-                pagina: pagina,
-                texto: texto
-            )
+            for fragmento in ordenadosHorizontalmente{
+                let texto = fragmento.texto
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                let movimentacaoCompleta = texto.range(
+                    of: padraoMovimentacaoCompleta,
+                    options: .regularExpression
+                ) != nil
+
+                if movimentacaoCompleta{
+                    adicionarPendentes()
+
+                    resultado.append(
+                        LinhaPagina(
+                            pagina: pagina,
+                            texto: texto
+                        )
+                    )
+                } else{
+                    textosPendentes.append(texto)
+                }
+            }
+            adicionarPendentes()
+            return resultado
         }
+        
     }
 }

@@ -214,4 +214,35 @@ struct ReconstrutorLinhasTests {
             "TOTAL"
         ])
     }
+    
+    @Test("Mantem movimentação completa do lado das informações de juros")
+    func preservaMovimentacaoCompleta() {
+        let fragmentos = [
+            fragmento(
+                "19/11 APPLE.COM/BILL 34,90",
+                x: 133,
+                y: 591,
+                largura: 197,
+                altura: 7
+            ),
+            fragmento(
+                "Juros de mora 1,00 % am 0,00",
+                x: 360,
+                y: 591,
+                largura: 180,
+                altura: 7
+            )
+        ]
+
+        let linhas = ReconstrutorLinhas.reconstruir(
+            fragmentos,
+            pagina: 1
+        )
+
+        #expect(linhas.map(\.texto) == [
+            "19/11 APPLE.COM/BILL 34,90",
+            "Juros de mora 1,00 % am 0,00"
+        ])
+    }
+    
 }
