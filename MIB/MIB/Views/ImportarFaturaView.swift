@@ -7,6 +7,7 @@
 
 import SwiftUI
 import UniformTypeIdentifiers
+import SwiftData
 
 struct ImportarFaturaView: View {
 
@@ -15,6 +16,8 @@ struct ImportarFaturaView: View {
 
     @State private var mostrarArquivos = false
     @State private var erroImportacao: String?
+    
+    @Environment(\.modelContext) private var contexto
 
     var body: some View {
 
@@ -94,7 +97,7 @@ struct ImportarFaturaView: View {
 
                     Task { @MainActor in
 
-                        await viewModel.analisarFaturas()
+                        await viewModel.analisarFaturas(contexto: contexto)
 
                         guard viewModel.etapa == .revisao else {
                             return
