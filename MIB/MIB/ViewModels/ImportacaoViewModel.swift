@@ -106,12 +106,19 @@ final class ImportacaoViewModel: ObservableObject {
     }
 
     // MARK: - Análise das faturas
-
+    
     /// Analisa as faturas importadas e gera o relatório temporário.
     ///
-    /// Identifica o banco, gera os lançamentos e define o período.
-    /// Em caso de sucesso, avança para a etapa de revisão.
-    func analisarFaturas() async {
+    /// Quando um contexto é informado e não há relatório em edição,
+    /// valida antecipadamente se o período identificado já possui
+    /// relatório salvo antes de iniciar a categorização.
+    ///
+    /// Em seguida, identifica o banco, gera os lançamentos e avança
+    /// para a etapa de revisão em caso de sucesso.
+    ///
+    /// - Parameter contexto: Contexto do SwiftData usado para validar
+    ///   se já existe relatório para o mesmo período.
+    func analisarFaturas(contexto: ModelContext? = nil) async {
 
         guard !processando else { return }
 
@@ -132,6 +139,21 @@ final class ImportacaoViewModel: ObservableObject {
         var lancamentos: [LancamentoTemporario] = []
 
         do {
+            
+            // Define o período antes da análise para evitar processar faturas de um mês já existente.
+            let periodo = try DefinidorPeriodoRelatorio.definir(
+                processamentos: processamentos,
+                relatorioEmEdicao: relatorioEmEdicao
+            )
+
+            if relatorioEmEdicao == nil, let contexto {
+                try relatorioRepository.validarPeriodoDisponivel(
+                    mes: periodo.mes,
+                    ano: periodo.ano,
+                    contexto: contexto
+                )
+            }
+            
             for indice in faturas.indices {
 
                 let processamento = processamentos[indice]
@@ -214,10 +236,6 @@ final class ImportacaoViewModel: ObservableObject {
             // MARK: - Definição do período
 
             // Solicita ao serviço o período correspondente às faturas.
-            let periodo = try DefinidorPeriodoRelatorio.definir(
-                processamentos: processamentos,
-                relatorioEmEdicao: relatorioEmEdicao
-            )
 
             let mesReferencia = periodo.mes
             let anoReferencia = periodo.ano

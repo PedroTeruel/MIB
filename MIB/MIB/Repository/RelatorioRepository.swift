@@ -41,6 +41,40 @@ struct RelatorioRepository {
             throw error
         }
     }
+    
+    /// Verifica se já existe um relatório salvo para o mês e ano informados.
+    ///
+    /// Consulta os registros armazenados no contexto e interrompe a operação
+    /// caso o período já esteja ocupado, evitando processamento desnecessário.
+    ///
+    /// - Parameters:
+    ///   - mes: Mês de referência do relatório (1 a 12).
+    ///   - ano: Ano de referência do relatório.
+    ///   - contexto: Contexto do SwiftData utilizado na consulta.
+    ///
+    /// - Throws: `ErroRelatorioRepository.periodoJaExistente`
+    ///   quando já existe um relatório para o período informado.
+    func validarPeriodoDisponivel(
+        mes: Int,
+        ano: Int,
+        contexto: ModelContext
+    ) throws {
+        let busca = FetchDescriptor<Relatorio>(
+            predicate: #Predicate<Relatorio> { existente in
+                existente.mesReferencia == mes &&
+                existente.anoReferencia == ano
+            }
+        )
+
+        let relatoriosExistentes = try contexto.fetch(busca)
+
+        guard relatoriosExistentes.isEmpty else {
+            throw ErroRelatorioRepository.periodoJaExistente(
+                mes: mes,
+                ano: ano
+            )
+        }
+    }
 
     /// Salva um novo relatório no armazenamento.
     ///
@@ -62,24 +96,12 @@ struct RelatorioRepository {
     ) throws {
 
         // Verifica se já existe um relatório para o mesmo período.
-        let mes = relatorio.mesReferencia
-        let ano = relatorio.anoReferencia
-
-        let busca = FetchDescriptor<Relatorio>(
-            predicate: #Predicate<Relatorio> { existente in
-                existente.mesReferencia == mes &&
-                existente.anoReferencia == ano
-            }
+        try validarPeriodoDisponivel(
+            mes: relatorio.mesReferencia,
+            ano: relatorio.anoReferencia,
+            contexto: contexto
         )
 
-        let relatoriosExistentes = try contexto.fetch(busca)
-
-        guard relatoriosExistentes.isEmpty else {
-            throw ErroRelatorioRepository.periodoJaExistente(
-                mes: mes,
-                ano: ano
-            )
-        }
 
         // Salva o relatório somente se o período estiver disponível.
         contexto.insert(relatorio)

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftData
 import Testing
 @testable import MIB
 
@@ -350,6 +351,55 @@ struct ImportacaoViewModelTests {
         #expect(
             erro.errorDescription
                 == "A fatura fatura.pdf apresenta divergências financeiras e precisa ser revisada."
+        )
+    }
+
+    // MARK: - Validação de período duplicado
+
+    @Test("Bloqueia período quando já existe relatório salvo")
+    func bloqueiaPeriodoDuplicado() throws {
+        let container = try ModelContainer(
+            for: Relatorio.self, Lancamento.self, FaturaPDF.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let contexto = container.mainContext
+
+        let existente = Relatorio(nome: "Março 2026", lancamentos: [], faturasPDF: [])
+        existente.mesReferencia = 3
+        existente.anoReferencia = 2026
+        contexto.insert(existente)
+        try contexto.save()
+
+        let repository = RelatorioRepository()
+
+        #expect {
+            try repository.validarPeriodoDisponivel(
+                mes: 3,
+                ano: 2026,
+                contexto: contexto
+            )
+        } throws: { erro in
+            guard case ErroRelatorioRepository.periodoJaExistente(let mes, let ano) = erro else {
+                return false
+            }
+            return mes == 3 && ano == 2026
+        }
+    }
+
+    @Test("Permite período quando não há relatório salvo")
+    func permitePeriodoDisponivel() throws {
+        let container = try ModelContainer(
+            for: Relatorio.self, Lancamento.self, FaturaPDF.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let contexto = container.mainContext
+
+        let repository = RelatorioRepository()
+
+        try repository.validarPeriodoDisponivel(
+            mes: 4,
+            ano: 2026,
+            contexto: contexto
         )
     }
 }
